@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>theustec • Loja de Eletrônicos</title>
+  <style>
+    :root{
+      --bg:#0f1220;        /* fundo escuro elegante */
+      --card:#161a2d;      /* cartões */
+      --muted:#2a3154;     /* bordas/linhas */
+      --text:#e7e9f5;      /* texto principal */
+      --brand:#6aa1ff;     /* destaque */
+      --accent:#9ae6b4;    /* sucesso */
+      --danger:#ff6a8a;    /* erro/alerta */
+      --radius:18px;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+      --base-font:16px; /* será ajustado pelos controles de fonte */
+    }
+
+    html{ font-size: var(--base-font); }
+    *{ box-sizing: border-box; }
+    body{
+      margin:0; font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: radial-gradient(1000px 600px at 10% -10%, #1b2140 0%, transparent 60%),
+                  radial-gradient(900px 500px at 100% 0%, #18224a 0%, transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      line-height:1.45;
+    }
+    a{ color:inherit; text-decoration:none; }
+    button{ cursor:pointer; border:0; background:var(--brand); color:#0b1022; padding:.7rem 1rem; border-radius:12px; font-weight:600; box-shadow: var(--shadow); }
+    button.ghost{ background:transparent; color:var(--text); border:1px solid var(--muted); box-shadow:none; }
+    button.circle{ width:42px; height:42px; border-radius:9999px; display:inline-grid; place-items:center; }
+    button[disabled]{ opacity:.6; cursor:not-allowed; }
+    input, select{ background:#0c1021; border:1px solid var(--muted); color:var(--text); padding:.7rem .9rem; border-radius:12px; outline:none; }
+    input:focus{ border-color:var(--brand); box-shadow:0 0 0 4px rgba(106,161,255,.25); }
+
+    /* Header */
+    .header{
+      position:sticky; top:0; z-index:50; backdrop-filter: blur(8px);
+      background: rgba(10, 14, 30, .75); border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .nav{ max-width:1200px; margin:0 auto; padding:.8rem 1rem; display:flex; align-items:center; gap:1rem; }
+    .brand{ display:flex; align-items:center; gap:.75rem; padding:.4rem .6rem; border-radius:12px; }
+    .brand img{ width:40px; height:40px; border-radius:10px; object-fit:cover; background:#0b1022; border:1px dashed var(--muted); }
+    .brand .title{ font-weight:800; letter-spacing:.5px; }
+
+    .search{ flex:1; display:flex; gap:.5rem; align-items:center; }
+    .search input{ flex:1; }
+
+    .actions{ display:flex; gap:.5rem; align-items:center; }
+    .cart-btn{ position:relative; }
+    .badge{ position:absolute; top:-6px; right:-6px; background:var(--danger); color:#000; border-radius:999px; padding:0 .35rem; font-size:.75rem; font-weight:800; box-shadow: var(--shadow); }
+
+    /* Carousel */
+    .carousel{ max-width:1200px; margin:1.2rem auto; padding:0 1rem; }
+    .carousel-track{ position:relative; overflow:hidden; border-radius:var(--radius); box-shadow: var(--shadow); }
+    .slide{ min-height:330px; display:none; }
+    .slide.active{ display:grid; grid-template-columns: 1fr 1fr; gap:0; background:linear-gradient(90deg, #101630 0%, #0a112a 100%); }
+    .slide .left{ padding:2rem; display:flex; flex-direction:column; justify-content:center; gap:1rem; }
+    .slide .left h2{ margin:0; font-size:1.8rem; }
+    .slide .left p{ margin:0; opacity:.85; }
+    .slide .left .cta{ display:flex; gap:.6rem; align-items:center; }
+    .slide .right{ position:relative; }
+    .slide .right img{ width:100%; height:100%; object-fit:cover; display:block; }
+
+    .nav-arrows{ position:absolute; inset:0; display:flex; justify-content:space-between; align-items:center; padding:.6rem; pointer-events:none; }
+    .nav-arrows button{ pointer-events:auto; background:rgba(15,18,32,.75); border:1px solid var(--muted); color:var(--text); }
+
+    /* Grid de produtos */
+    .grid{ max-width:1200px; margin:1.4rem auto; padding:0 1rem; display:grid; grid-template-columns: repeat(4, 1fr); gap:1rem; }
+    .card{ background:var(--card); border:1px solid var(--muted); border-radius:var(--radius); overflow:hidden; display:flex; flex-direction:column; }
+    .thumb{ aspect-ratio: 4/3; background:#0b1022; display:grid; place-items:center; border-bottom:1px solid var(--muted); }
+    .thumb img{ max-width:100%; max-height:100%; object-fit:contain; }
+    .card .body{ padding:1rem; display:flex; flex-direction:column; gap:.5rem; }
+    .price{ font-weight:800; color:var(--accent); }
+    .card .actions{ margin-top:auto; display:flex; gap:.5rem; }
+
+    /* Footer */
+    footer{ max-width:1200px; margin:2rem auto; padding:1rem; border-top:1px solid var(--muted); opacity:.85; }
+
+    /* Drawer (Carrinho) */
+    .drawer{ position:fixed; top:0; right:-420px; width:380px; height:100dvh; background:#0b1022; border-left:1px solid var(--muted); box-shadow: var(--shadow); transition:right .28s ease; z-index:60; display:flex; flex-direction:column; }
+    .drawer.open{ right:0; }
+    .drawer header{ padding:1rem; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--muted); }
+    .drawer .list{ flex:1; overflow:auto; padding:.5rem 1rem; display:flex; flex-direction:column; gap:.75rem; }
+    .cart-item{ display:grid; grid-template-columns:56px 1fr auto; gap:.75rem; align-items:center; background:#0d1330; border:1px solid var(--muted); border-radius:14px; padding:.5rem; }
+    .cart-item img{ width:56px; height:56px; object-fit:cover; border-radius:10px; }
+    .drawer footer{ border-top:1px solid var(--muted); padding:1rem; }
+
+    /* Modal base */
+    .modal{ position:fixed; inset:0; background:rgba(6,8,18,.65); display:none; place-items:center; z-index:70; }
+    .modal.open{ display:grid; }
+    .modal .panel{ background:#0b1022; border:1px solid var(--muted); border-radius:20px; box-shadow: var(--shadow); width:min(92vw, 560px); }
+    .modal header{ display:flex; justify-content:space-between; align-items:center; padding:1rem 1.2rem; border-bottom:1px solid var(--muted); }
+    .modal .content{ padding:1.2rem; }
+
+    /* Login/Cadastro */
+    .tabs{ display:flex; gap:.5rem; background:#0d1330; border:1px solid var(--muted); padding:.4rem; border-radius:12px; }
+    .tabs button{ background:transparent; color:var(--text); border:0; padding:.5rem .8rem; border-radius:10px; }
+    .tabs button[aria-selected="true"]{ background:var(--brand); color:#0b1022; }
+    .stack{ display:grid; gap:.7rem; }
+
+    /* Produto - Detalhe */
+    .product-detail{ display:grid; grid-template-columns: 1fr 1fr; gap:1rem; }
+    .product-detail .big{ background:#0d1330; border:1px solid var(--muted); border-radius:16px; display:grid; place-items:center; aspect-ratio: 1/1; }
+    .product-detail .big img{ max-width:100%; max-height:100%; object-fit:contain; }
+
+    /* Acessibilidade visível */
+    :focus-visible{ outline:4px solid rgba(106,161,255,.6); outline-offset:3px; border-radius:10px; }
+    .kbd{ font:inherit; background:#0d1330; border:1px solid var(--muted); padding:.15rem .35rem; border-radius:6px; }
+
+    /* Responsivo */
+    @media (max-width: 1024px){ .grid{ grid-template-columns: repeat(3, 1fr); } .slide.active{ grid-template-columns: 1fr; } }
+    @media (max-width: 720px){ .grid{ grid-template-columns: repeat(2, 1fr); } .nav{ flex-wrap:wrap; } }
+    @media (max-width: 460px){ .grid{ grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <!-- HEADER / NAV -->
+  <header class="header" role="banner">
+    <nav class="nav" aria-label="Topo">
+      <a class="brand" href="#" aria-label="Ir para início" data-tts>
+        <!-- Substitua o src abaixo pela sua LOGO -->
+        <img id="logo" src="" alt="Logo theustec (clique para adicionar)" />
+        <div class="title">theustec</div>
+      </a>
+
+      <div class="search" role="search">
+        <label for="q" class="sr-only">Pesquisar produtos</label>
+        <input id="q" type="search" placeholder="Buscar eletrônicos (ex.: smartphone)" aria-label="Campo de busca" />
+        <button id="btnSearch" class="ghost" aria-label="Executar busca" data-tts>Pesquisar</button>
+      </div>
+
+      <div class="actions" aria-label="Ações" role="group">
+        <button id="btnLogin" class="ghost" aria-haspopup="dialog" aria-controls="modalAuth" data-tts>Entrar</button>
+        <button id="btnFontDec" class="circle ghost" title="Diminuir fonte" aria-label="Diminuir fonte" data-tts>–</button>
+        <button id="btnFontInc" class="circle ghost" title="Aumentar fonte" aria-label="Aumentar fonte" data-tts>+</button>
+        <button id="btnTTS" class="circle" aria-pressed="false" aria-label="Ativar narração por áudio ao passar o mouse" title="Leitura por áudio (hover)" data-tts>🔊</button>
+        <button id="btnCart" class="circle cart-btn" aria-haspopup="dialog" aria-controls="drawerCart" aria-label="Abrir carrinho" data-tts>
+          🛒
+          <span id="cartCount" class="badge" aria-live="polite">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- CAROUSEL DE OFERTAS -->
+  <section class="carousel" aria-label="Ofertas em destaque">
+    <div class="carousel-track" id="carousel" role="region" aria-roledescription="carrossel">
+      <!-- SLIDE 1 -->
+      <article class="slide active" data-index="0">
+        <div class="left">
+          <h2 data-tts>Oferta: Fones Bluetooth Pro</h2>
+          <p data-tts>Cancelamento de ruído, 32h de bateria e carregamento rápido.</p>
+          <div class="cta">
+            <span class="price" data-tts>R$ 299,00</span>
+            <button class="ghost" data-add id="add-1" aria-label="Adicionar Fones Bluetooth Pro ao carrinho" data-tts>Comprar</button>
+          </div>
+        </div>
+        <div class="right">
+          <!-- Troque a imagem pelo seu produto -->
+          <img src="" alt="Fones sem fio pretos sobre fundo escuro" />
+        </div>
+      </article>
+      <!-- SLIDE 2 -->
+      <article class="slide" data-index="1">
+        <div class="left">
+          <h2 data-tts>Notebook Ultra 14"</h2>
+          <p data-tts>Leve, rápido e com SSD NVMe de 512GB.</p>
+          <div class="cta">
+            <span class="price" data-tts>R$ 3.999,00</span>
+            <button class="ghost" data-add id="add-2" aria-label="Adicionar Notebook Ultra 14 ao carrinho" data-tts>Comprar</button>
+          </div>
+        </div>
+        <div class="right">
+          <img src="" alt="Notebook aberto exibindo tela com wallpaper azul" />
+        </div>
+      </article>
+      <!-- SLIDE 3 -->
+      <article class="slide" data-index="2">
+        <div class="left">
+          <h2 data-tts>Smart TV 55" 4K</h2>
+          <p data-tts>HDR10+, 120Hz e sistema rápido para apps.</p>
+          <div class="cta">
+            <span class="price" data-tts>R$ 2.799,00</span>
+            <button class="ghost" data-add id="add-3" aria-label="Adicionar Smart TV 55 4K ao carrinho" data-tts>Comprar</button>
+          </div>
+        </div>
+        <div class="right">
+          <img src="" alt="Televisão grande exibindo cena noturna colorida" />
+        </div>
+      </article>
+      <div class="nav-arrows" aria-hidden="false" aria-label="Controles do carrossel">
+        <button id="prev" class="circle ghost" aria-label="Slide anterior" data-tts>◀</button>
+        <button id="next" class="circle ghost" aria-label="Próximo slide" data-tts>▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LISTA DE PRODUTOS -->
+  <main class="grid" id="productGrid" aria-label="Lista de produtos">
+    <!-- CARD 1 -->
+    <article class="card" tabindex="0" aria-label="Smartphone ZX 128GB" data-tts>
+      <div class="thumb">
+        <!-- Substitua src pela foto do produto -->
+        <img src="" alt="Imagem do Smartphone ZX 128GB" />
+      </div>
+      <div class="body">
+        <strong>Smartphone ZX 128GB</strong>
+        <small>6.5" • 6GB RAM • Câmera 50MP</small>
+        <div class="price">R$ 1.499,00</div>
+        <div class="actions">
+          <button class="ghost" data-view aria-label="Ver detalhes do Smartphone ZX" data-tts>Ver</button>
+          <button data-add aria-label="Adicionar Smartphone ZX ao carrinho" data-tts>Adicionar</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- CARD 2 -->
+    <article class="card" tabindex="0" aria-label="Headset Gamer RGB" data-tts>
+      <div class="thumb">
+        <img src="" alt="Headset gamer preto com iluminação RGB" />
+      </div>
+      <div class="body">
+        <strong>Headset Gamer RGB</strong>
+        <small>Som 7.1 • Microfone destacável</small>
+        <div class="price">R$ 349,00</div>
+        <div class="actions">
+          <button class="ghost" data-view aria-label="Ver detalhes do Headset Gamer" data-tts>Ver</button>
+          <button data-add aria-label="Adicionar Headset Gamer ao carrinho" data-tts>Adicionar</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- CARD 3 -->
+    <article class="card" tabindex="0" aria-label="Smartwatch Fit+" data-tts>
+      <div class="thumb">
+        <img src="" alt="Relógio inteligente preto com tela colorida" />
+      </div>
+      <div class="body">
+        <strong>Smartwatch Fit+</strong>
+        <small>GPS • Oxímetro • 5ATM</small>
+        <div class="price">R$ 499,00</div>
+        <div class="actions">
+          <button class="ghost" data-view aria-label="Ver detalhes do Smartwatch Fit+" data-tts>Ver</button>
+          <button data-add aria-label="Adicionar Smartwatch Fit+ ao carrinho" data-tts>Adicionar</button>
+        </div>
+      </div>
+    </article>
+
+    <!-- CARD 4 -->
+    <article class="card" tabindex="0" aria-label="Caixa de Som Portátil" data-tts>
+      <div class="thumb">
+        <img src="" alt="Caixa de som portátil preta" />
+      </div>
+      <div class="body">
+        <strong>Caixa de Som Portátil</strong>
+        <small>24h bateria • À prova d'água</small>
+        <div class="price">R$ 399,00</div>
+        <div class="actions">
+          <button class="ghost" data-view aria-label="Ver detalhes da Caixa de Som" data-tts>Ver</button>
+          <button data-add aria-label="Adicionar Caixa de Som ao carrinho" data-tts>Adicionar</button>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer>
+    <p data-tts>© <span id="year"></span> theustec — Substitua as imagens vazias pelos seus produtos e a logo no topo. Este é um template didático com carrinho, login e acessibilidade.</p>
+  </footer>
+
+  <!-- DRAWER: CARRINHO -->
+  <aside id="drawerCart" class="drawer" role="dialog" aria-label="Carrinho de compras" aria-modal="true" aria-hidden="true">
+    <header>
+      <strong data-tts>Seu carrinho</strong>
+      <button class="ghost" id="closeCart" aria-label="Fechar carrinho" data-tts>Fechar</button>
+    </header>
+    <div class="list" id="cartList"></div>
+    <footer>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:.75rem;">
+        <strong>Total: <span id="cartTotal">R$ 0,00</span></strong>
+        <button id="checkout" aria-label="Prosseguir para checkout" data-tts>Finalizar</button>
+      </div>
+    </footer>
+  </aside>
+
+  <!-- MODAL: LOGIN/CADASTRO -->
+  <section id="modalAuth" class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true">
+    <div class="panel">
+      <header>
+        <strong id="authTitle" data-tts>Entrar ou Cadastrar</strong>
+        <button class="ghost" id="closeAuth" aria-label="Fechar autenticação" data-tts>Fechar</button>
+      </header>
+      <div class="content">
+        <div class="tabs" role="tablist" aria-label="Alternar entre login e cadastro">
+          <button id="tabLogin" role="tab" aria-selected="true" aria-controls="paneLogin" data-tts>Login</button>
+          <button id="tabRegister" role="tab" aria-selected="false" aria-controls="paneRegister" data-tts>Cadastro</button>
+        </div>
+
+        <div id="paneLogin" role="tabpanel" aria-labelledby="tabLogin" style="margin-top:1rem;">
+          <form class="stack" id="formLogin">
+            <label>
+              Email
+              <input name="email" type="email" placeholder="voce@exemplo.com" required aria-required="true" />
+            </label>
+            <label>
+              Senha
+              <input name="senha" type="password" placeholder="••••••••" required aria-required="true" />
+            </label>
+            <button type="submit" data-tts>Entrar</button>
+          </form>
+        </div>
+
+        <div id="paneRegister" role="tabpanel" aria-labelledby="tabRegister" hidden style="margin-top:1rem;">
+          <form class="stack" id="formRegister">
+            <label>
+              Nome completo
+              <input name="nome" type="text" placeholder="Seu nome" required aria-required="true" />
+            </label>
+            <label>
+              Email
+              <input name="email" type="email" placeholder="voce@exemplo.com" required aria-required="true" />
+            </label>
+            <label>
+              Senha
+              <input name="senha" type="password" placeholder="Crie uma senha" required aria-required="true" />
+            </label>
+            <button type="submit" data-tts>Cadastrar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL: DETALHE DO PRODUTO -->
+  <section id="modalProduct" class="modal" role="dialog" aria-modal="true" aria-labelledby="productTitle" aria-hidden="true">
+    <div class="panel">
+      <header>
+        <strong id="productTitle">Detalhes do produto</strong>
+        <button class="ghost" id="closeProduct" aria-label="Fechar detalhes do produto" data-tts>Fechar</button>
+      </header>
+      <div class="content product-detail">
+        <div class="big">
+          <img id="productImage" src="" alt="Imagem ampliada do produto" />
+        </div>
+        <div>
+          <h3 id="productName">Nome do Produto</h3>
+          <p id="productDesc">Descrição resumida do produto selecionado.</p>
+          <div class="price" id="productPrice">R$ 0,00</div>
+          <div style="display:flex; gap:.6rem; margin-top:1rem;">
+            <button id="productAdd" data-tts>Adicionar ao carrinho</button>
+            <button class="ghost" id="productBuy" data-tts>Comprar agora</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Utilidades simples
+    const $ = (sel, el=document) => el.querySelector(sel);
+    const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+    const money = v => v.toLocaleString('pt-BR',{ style:'currency', currency:'BRL' });
+
+    // Estado básico
+    const state = {
+      cart: JSON.parse(localStorage.getItem('theustec_cart')||'[]'),
+      font: parseInt(localStorage.getItem('theustec_font')||16, 10),
+      ttsOn: JSON.parse(localStorage.getItem('theustec_tts')||'false')
+    };
+
+    // Dados de exemplo (substitua por backend futuramente)
+    const sampleProducts = [
+      { id:'zx', name:'Smartphone ZX 128GB', price:1499, img:'', desc:'Tela 6.5" 90Hz, 6GB RAM, 128GB, câmera 50MP.' },
+      { id:'hs', name:'Headset Gamer RGB', price:349, img:'', desc:'Surround 7.1, microfone destacável e conforto prolongado.' },
+      { id:'sw', name:'Smartwatch Fit+', price:499, img:'', desc:'GPS, oxímetro, 5ATM, notificações inteligentes.' },
+      { id:'bx', name:'Caixa de Som Portátil', price:399, img:'', desc:'24h de bateria, IPX7, graves potentes.' },
+    ];
+
+    // Inicialização
+    function init(){
+      // ano
+      $('#year').textContent = new Date().getFullYear();
+
+      // fonte
+      applyFont(state.font);
+
+      // TTS
+      applyTTSButton();
+      bindTTSHover();
+
+      // Carrossel
+      setupCarousel();
+
+      // Produtos (cliques)
+      $('#productGrid').addEventListener('click', onGridClick);
+
+      // Carrinho
+      $('#btnCart').addEventListener('click', openCart);
+      $('#closeCart').addEventListener('click', closeCart);
+      $('#checkout').addEventListener('click', () => alert('Checkout demonstrativo.')); // placeholder
+      renderCart();
+
+      // Login/Cadastro
+      $('#btnLogin').addEventListener('click', () => toggleModal('#modalAuth', true));
+      $('#closeAuth').addEventListener('click', () => toggleModal('#modalAuth', false));
+      bindAuthTabs();
+      $('#formLogin').addEventListener('submit', onAuthSubmit('login'));
+      $('#formRegister').addEventListener('submit', onAuthSubmit('register'));
+
+      // Detalhe Produto
+      $('#closeProduct').addEventListener('click', () => toggleModal('#modalProduct', false));
+
+      // Busca
+      $('#btnSearch').addEventListener('click', doSearch);
+      $('#q').addEventListener('keydown', (e)=>{ if(e.key==='Enter'){ doSearch(); }});
+
+      // Fonte +/-
+      $('#btnFontInc').addEventListener('click', ()=> changeFont(1));
+      $('#btnFontDec').addEventListener('click', ()=> changeFont(-1));
+
+      // Ações globais adicionar via [data-add]
+      document.body.addEventListener('click', e => {
+        const btn = e.target.closest('[data-add]');
+        if(!btn) return;
+        const name = btn.getAttribute('aria-label')?.replace('Adicionar ','').replace(' ao carrinho','') || 'Produto';
+        addToCart({ id: Math.random().toString(36).slice(2,8), name, price: Math.floor(50+Math.random()*500) });
+      });
+
+      // Atalhos acessíveis
+      document.addEventListener('keydown', (e)=>{
+        if(e.key.toLowerCase()==='k' && (e.ctrlKey||e.metaKey)) { e.preventDefault(); $('#q').focus(); } // Ctrl/Cmd+K foca busca
+        if(e.key==='Escape'){ toggleModal('#modalAuth', false); toggleModal('#modalProduct', false); closeCart(); }
+      });
+    }
+
+    // ====== Carrossel ======
+    function setupCarousel(){
+      const slides = $$('.slide');
+      let current = 0;
+      const show = (i)=>{
+        slides[current].classList.remove('active');
+        current = (i+slides.length)%slides.length;
+        slides[current].classList.add('active');
+      };
+      $('#prev').addEventListener('click', ()=> show(current-1));
+      $('#next').addEventListener('click', ()=> show(current+1));
+      // auto-rotate acessível (pausa em interação)
+      let timer = setInterval(()=> show(current+1), 6000);
+      $('#carousel').addEventListener('mouseenter', ()=> clearInterval(timer));
+      $('#carousel').addEventListener('mouseleave', ()=> timer = setInterval(()=> show(current+1), 6000));
+    }
+
+    // ====== Produtos: ver detalhe ======
+    function onGridClick(e){
+      const viewBtn = e.target.closest('[data-view]');
+      if(!viewBtn) return;
+      const card = e.target.closest('.card');
+      const name = $('strong', card).textContent;
+      const desc = $('small', card).textContent;
+      const price = $('.price', card).textContent;
+      const img = $('img', card).getAttribute('src')||'';
+      $('#productTitle').textContent = name;
+      $('#productName').textContent = name;
+      $('#productDesc').textContent = desc;
+      $('#productPrice').textContent = price;
+      $('#productImage').setAttribute('src', img);
+      $('#productAdd').onclick = ()=> addToCart({ id: name.toLowerCase().replace(/\s+/g,'-'), name, price: parsePrice(price) });
+      $('#productBuy').onclick = ()=> { addToCart({ id: name.toLowerCase(), name, price: parsePrice(price) }); openCart(); };
+      toggleModal('#modalProduct', true);
+    }
+
+    // ====== Carrinho ======
+    function openCart(){ const el=$('#drawerCart'); el.classList.add('open'); el.setAttribute('aria-hidden','false'); }
+    function closeCart(){ const el=$('#drawerCart'); el.classList.remove('open'); el.setAttribute('aria-hidden','true'); }
+    function addToCart(item){
+      const existing = state.cart.find(i=>i.name===item.name);
+      if(existing){ existing.qty = (existing.qty||1)+1; }
+      else{ state.cart.push({ ...item, qty:1 }); }
+      persistCart();
+      renderCart();
+      announce(`Adicionado ao carrinho: ${item.name}`);
+    }
+    function removeFromCart(idx){ state.cart.splice(idx,1); persistCart(); renderCart(); }
+    function changeQty(idx, delta){ const it = state.cart[idx]; it.qty = Math.max(1, (it.qty||1)+delta); persistCart(); renderCart(); }
+    function persistCart(){ localStorage.setItem('theustec_cart', JSON.stringify(state.cart)); }
+    function renderCart(){
+      const list = $('#cartList'); list.innerHTML='';
+      let total = 0;
+      state.cart.forEach((it, idx)=>{
+        const li = document.createElement('div');
+        li.className='cart-item';
+        li.innerHTML = `
+          <img src="${it.img||''}" alt="${it.name}">
+          <div>
+            <strong>${it.name}</strong>
+            <div>${money(it.price)} × ${it.qty}</div>
+          </div>
+          <div style="display:grid; gap:.35rem;">
+            <button class="ghost" aria-label="Aumentar quantidade" data-tts data-idx="${idx}" data-act="plus">＋</button>
+            <button class="ghost" aria-label="Diminuir quantidade" data-tts data-idx="${idx}" data-act="minus">－</button>
+            <button class="ghost" aria-label="Remover item do carrinho" data-tts data-idx="${idx}" data-act="rm">✕</button>
+          </div>`;
+        list.appendChild(li);
+        total += (it.price * (it.qty||1));
+      });
+      $('#cartTotal').textContent = money(total);
+      $('#cartCount').textContent = state.cart.reduce((a,b)=> a + (b.qty||1), 0);
+
+      list.onclick = (e)=>{
+        const btn = e.target.closest('button[data-act]'); if(!btn) return;
+        const idx = +btn.dataset.idx; const act = btn.dataset.act;
+        if(act==='plus') changeQty(idx, +1);
+        if(act==='minus') changeQty(idx, -1);
+        if(act==='rm') removeFromCart(idx);
+      };
+    }
+
+    // ====== Busca ======
+    function doSearch(){ const q = $('#q').value.trim(); if(!q){ announce('Digite algo para buscar'); return; } alert(`Busca por: ${q}`); }
+
+    // ====== Modais ======
+    function toggleModal(sel, open){ const m = $(sel); if(!m) return; m.classList.toggle('open', !!open); m.setAttribute('aria-hidden', open? 'false':'true'); if(open){ setTimeout(()=> $('[role="dialog"].open .panel').focus?.(), 50); } }
+
+    // ====== Login/Cadastro (tabs) ======
+    function bindAuthTabs(){
+      const $tabLogin = $('#tabLogin'); const $tabRegister = $('#tabRegister');
+      const $paneLogin = $('#paneLogin'); const $paneRegister = $('#paneRegister');
+      $tabLogin.addEventListener('click', ()=>{
+        $tabLogin.setAttribute('aria-selected', 'true');
+        $tabRegister.setAttribute('aria-selected', 'false');
+        $paneLogin.hidden = false; $paneRegister.hidden = true;
+      });
+      $tabRegister.addEventListener('click', ()=>{
+        $tabLogin.setAttribute('aria-selected', 'false');
+        $tabRegister.setAttribute('aria-selected', 'true');
+        $paneLogin.hidden = true; $paneRegister.hidden = false;
+      });
+    }
+
+    function onAuthSubmit(kind){ return (e)=>{ e.preventDefault(); const data = Object.fromEntries(new FormData(e.target).entries()); alert(`${kind==='login'?'Bem-vindo':'Cadastro criado'}: ${data.email||data.nome}`); toggleModal('#modalAuth', false); } }
+
+    // ====== Acessibilidade: fonte ======
+    function changeFont(delta){ const size = Math.max(14, Math.min(22, state.font + delta)); applyFont(size); }
+    function applyFont(px){ state.font = px; document.documentElement.style.setProperty('--base-font', px+'px'); localStorage.setItem('theustec_font', String(px)); announce(`Tamanho da fonte: ${px}`); }
+
+    // ====== Acessibilidade: TTS por hover ======
+    let ttsUtter = null, ttsDebounce = 0;
+    function speak(text){
+      if(!('speechSynthesis' in window)) return; // navegador sem TTS
+      window.speechSynthesis.cancel();
+      ttsUtter = new SpeechSynthesisUtterance(text);
+      ttsUtter.lang = 'pt-BR';
+      ttsUtter.rate = 1.05;
+      window.speechSynthesis.speak(ttsUtter);
+    }
+    function announce(text){ if(state.ttsOn) speak(text); const live = $('#cartCount'); if(live){ live.setAttribute('aria-live','polite'); live.setAttribute('title', text);} }
+    function applyTTSButton(){ const b = $('#btnTTS'); b.setAttribute('aria-pressed', String(state.ttsOn)); b.textContent = state.ttsOn ? '🔈' : '🔊'; }
+    function bindTTSHover(){
+      document.body.addEventListener('mouseenter', (e)=>{
+        if(!state.ttsOn) return;
+        const now = Date.now(); if(now-ttsDebounce<200) return; // evita spam
+        ttsDebounce = now;
+        const el = e.target.closest('[data-tts]'); if(!el) return;
+        const label = el.getAttribute('aria-label') || el.textContent?.trim();
+        if(label) speak(label);
+      }, true);
+      $('#btnTTS').addEventListener('click', ()=>{ state.ttsOn = !state.ttsOn; localStorage.setItem('theustec_tts', JSON.stringify(state.ttsOn)); applyTTSButton(); announce(state.ttsOn? 'Leitura por áudio ativada' : 'Leitura por áudio desativada'); });
+    }
+
+    // ====== Helpers ======
+    function parsePrice(str){ return Number(String(str).replace(/[^0-9,]/g,'').replace(',','.')) || 0; }
+
+    // Start
+    init();
+  </script>
+</body>
+</html>
